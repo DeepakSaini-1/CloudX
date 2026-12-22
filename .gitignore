@@ -1,0 +1,38 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# MinIO licenses and credentials
+*.license
+*.pem
+*.key
+credentials*
+
+# Node.js dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.vite/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# Backups and archives
+*.tar
+*.tar.gz
+*.zip
+*.bak
+*.backup
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.idea/

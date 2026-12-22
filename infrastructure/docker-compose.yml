@@ -1,0 +1,93 @@
+name: cloud-platform
+services:
+  postgres:
+    image: postgres:latest
+    container_name: cloud-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    volumes:
+      - postgres-data:/var/lib/postgresql
+
+    networks:
+      - cloud-network
+
+  minio:
+    image: quay.io/minio/aistor/minio:latest
+    container_name: cloud-minio
+    restart: unless-stopped
+
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_LICENSE: /minio.license
+
+    ports:
+      - "9001:9001"
+
+    volumes:
+      - minio-data:/mnt/data
+      - ../minio.license:/minio.license:ro
+
+    command: server /mnt/data
+
+    networks:
+      - cloud-network
+
+  backend:
+    build: ../backend
+    container_name: cloud-backend
+    restart: unless-stopped
+
+    environment:
+      MINIO_ENDPOINT: cloud-minio
+      MINIO_PORT: 9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      POSTGRES_HOST: cloud-postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    networks:
+      - cloud-network
+
+    depends_on:
+      - postgres
+      - minio
+
+  nginx:
+    image: nginx:latest
+    container_name: cloud-nginx
+    restart: unless-stopped
+
+    ports:
+      - "80:80"
+
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+    networks:
+      - cloud-network
+
+    depends_on:
+      - backend
+
+
+volumes:
+  postgres-data:
+    external: true
+    name: cloud-platform_postgres-data
+
+  minio-data:
+    external: true
+    name: cloud-platform_minio-data
+
+networks:
+  cloud-network:
+    driver: bridge
